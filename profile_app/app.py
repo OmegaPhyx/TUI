@@ -88,7 +88,7 @@ class ProfileApp(App[None]):
         self.project: int | None = None  # The project being read, if any.
         self.chosen = {"home": 0, "projects": 0, "contact": 0}
         self.frame = 0
-        self.short_bio = False
+        self.bio_length = 4
 
     @property
     def profile(self) -> Profile:
@@ -147,7 +147,13 @@ class ProfileApp(App[None]):
         else:
             art = portrait.SMALL
         self.query_one("#portrait", Static).update(art)
-        self.short_bio = width < 110
+        self.bio_length = 2 if width < 49 else 3 if width < 110 else 4
+        # On a phone the bio would push the menu out of view, so the menu goes first.
+        menu, bio = self.query_one("#menu"), self.query_one("#bio")
+        if height < (46 if width < WIDE else 28):
+            self.query_one("#intro").move_child(menu, before=bio)
+        else:
+            self.query_one("#intro").move_child(menu, after=bio)
         self.render_all()
 
     def twinkle(self) -> None:
@@ -161,10 +167,13 @@ class ProfileApp(App[None]):
         self.query_one("#page").display = not at_home
         if at_home:
             bio = self.profile.bio
-            dim = bio[3:] if self.short_bio else bio[2:]
+            # The last paragraph says when I can start, so shorten from the middle.
+            dim = {2: (), 3: bio[3:], 4: bio[2:]}[self.bio_length]
             self.query_one("#name", Static).update(name_art(self.frame))
             self.query_one("#bio", Static).update(
-                Content.assemble(("\n\n".join(bio[:2]), "bold"), ("\n\n" + "\n\n".join(dim), DIM))
+                Content.assemble(
+                    ("\n\n".join(bio[:2]), "bold"), *((f"\n\n{text}", DIM) for text in dim)
+                )
             )
             self.query_one("#menu", Static).update(self.choices("   "))
         else:

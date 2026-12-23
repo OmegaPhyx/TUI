@@ -25,7 +25,7 @@ in `SIZES` at the top of the script. Git ignores the `private` folder, so the ph
 ## Build the website
 
     uv run pytest
-    uv run python scripts/build.py
+    uv run python scripts/build.py   # also downloads Python 3.14 once, to compile the browser version
     uv run python -m http.server 8000 --directory dist
 
 Every push to `main` tests, builds and publishes the site with GitHub Actions. This needs

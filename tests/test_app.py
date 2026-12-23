@@ -152,6 +152,18 @@ def test_home_fits_without_scrolling(size, lang):
     drive(steps, size)
 
 
+@pytest.mark.parametrize("size", [(45, 38), (43, 33), (90, 20)])
+def test_the_menu_is_in_view_on_a_phone(size):
+    async def steps(app, pilot, _):
+        await pilot.pause()
+        assert app.query_one("#menu").region.bottom <= size[1]
+        await pilot.resize_terminal(120, 41)
+        await pilot.pause()
+        assert app.query_one("#menu").region.y > app.query_one("#bio").region.y
+
+    drive(steps, size)
+
+
 def test_quit_is_only_available_outside_the_browser(monkeypatch):
     async def steps(app, pilot, _):
         assert app.check_action("quit", ())

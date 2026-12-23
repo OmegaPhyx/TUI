@@ -1,0 +1,115 @@
+<style>
+  :root { --color-terminal-bg: #000; }
+  .loader {
+    position: fixed; inset: 0; z-index: 2; display: grid; place-content: center; justify-items: center;
+    gap: 14px; padding: 20px; background: #000; color: #f0f0f0; text-align: center;
+    font: 16px/1.5 ui-monospace, "Cascadia Mono", Consolas, Menlo, monospace;
+  }
+  .loader:has([data-state="ready"]) { display: none; }
+  .loader img { width: auto; height: min(42vh, 320px); max-width: 80vw; opacity: .88; }
+  .loader strong { color: #5fd7d7; font-size: 1.6rem; }
+  .loader .status { position: static; color: #a0a0a0; }
+  .loader .status::before { display: none; }
+  .loader a { color: #5fd7d7; padding: 10px; }
+  .bar { width: 220px; height: 3px; overflow: hidden; background: #333; }
+  .bar::after { content: ""; display: block; width: 40%; height: 100%; background: #5fd7d7;
+    animation: slide 1.4s ease-in-out infinite alternate; }
+  .loader:has([data-state="failed"]) .bar { display: none; }
+  @keyframes slide { to { transform: translateX(150%); } }
+  .keys { display: none; }
+  @media (pointer: coarse) {
+    .page { grid-template-rows: minmax(0, 1fr) auto; }
+    #terminal { touch-action: none; }
+    .keys {
+      display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px;
+      padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); border-top: 1px solid #333;
+    }
+    .keys > * {
+      display: grid; place-items: center; min-height: 48px; padding: 0; border: 1px solid #333;
+      border-radius: 8px; background: #111; color: #f0f0f0; text-decoration: none;
+      font: 700 14px ui-monospace, Menlo, Consolas, monospace; touch-action: manipulation;
+      user-select: none; -webkit-user-select: none;
+    }
+    .keys > :active { background: #333; }
+    .keys > .open { background: #5fd7d7; color: #000; }
+  }
+</style>
+<div class="loader">
+  {portrait}
+  <strong>{name}</strong>
+  <div class="bar"></div>
+  <a href="../">Read the web page instead</a>
+</div>
+<script>document.querySelector(".bar").after(document.querySelector("#status"));</script>
+<div class="keys">
+  <a href="../" aria-label="Exit to the web page">Exit</a>
+  <button type="button" data-key="&#127;">Back</button>
+  <button type="button" data-key="&#27;[A" aria-label="Up">↑</button>
+  <button type="button" data-key="&#27;[B" aria-label="Down">↓</button>
+  <button type="button" data-key="&#13;" class="open">Open</button>
+  <button type="button" data-key="l" aria-label="Deutsch / English">DE/EN</button>
+</div>
+<script type="module">
+  // Fingers: swipe to scroll, tap to choose, buttons for the keys a phone doesn't show.
+  const mount = document.querySelector("#terminal");
+  const send = (data) => globalThis.textualWasm?.input(data);
+  document.querySelector(".keys").addEventListener("click", ({ target }) => {
+    if (target.dataset.key) send(target.dataset.key);
+  });
+
+  if (matchMedia("(pointer: coarse)").matches) {
+    // The terminal focuses a hidden text field on every tap; keep the keyboard closed.
+    const quiet = () => {
+      const field = mount.querySelector("textarea");
+      if (field) field.inputMode = "none";
+      return field;
+    };
+    if (!quiet()) {
+      const observer = new MutationObserver(() => quiet() && observer.disconnect());
+      observer.observe(mount, { childList: true, subtree: true });
+    }
+  }
+
+  let last = 0, start = 0, time = 0, speed = 0, left = 0, swiping = false, glide = 0;
+  // One wheel step moves the app by two lines.
+  const scroll = (pixels) => {
+    const step = 2 * (mount.querySelector(".xterm-rows > div")?.offsetHeight || 17);
+    left += pixels;
+    const steps = Math.trunc(left / step);
+    left -= steps * step;
+    if (steps) send(`\x1b[<${steps > 0 ? 65 : 64};5;5M`.repeat(Math.abs(steps)));
+  };
+  const on = (type, handler) =>
+    mount.addEventListener(type, handler, { capture: true, passive: false });
+  on("touchstart", (event) => {
+    cancelAnimationFrame(glide);
+    last = start = event.touches[0].clientY;
+    time = event.timeStamp;
+    speed = left = 0;
+    swiping = false;
+  });
+  on("touchmove", (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    const y = event.touches[0].clientY;
+    if (!swiping && Math.abs(y - start) < 8) return;
+    swiping = true;
+    speed = (last - y) / Math.max(event.timeStamp - time, 1);
+    scroll(last - y);
+    last = y;
+    time = event.timeStamp;
+  });
+  on("touchend", (event) => {
+    if (!swiping) return;
+    event.preventDefault(); // A swipe is not a tap.
+    if (event.timeStamp - time > 80) return;
+    let before = performance.now();
+    const drift = (now) => {
+      scroll(speed * (now - before));
+      speed *= 0.95 ** ((now - before) / 16);
+      before = now;
+      if (Math.abs(speed) > 0.05) glide = requestAnimationFrame(drift);
+    };
+    glide = requestAnimationFrame(drift);
+  });
+</script>
