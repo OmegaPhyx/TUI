@@ -1,0 +1,27 @@
+[project]
+name = "tui-profile"
+version = "0.1.0"
+description = "A personal profile that runs in the terminal and in the browser."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = ["textual>=8.2,<9"]
+
+[project.scripts]
+tui-profile = "profile_app.app:main"
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    # Alpha software: keep this pinned and read the release notes before upgrading.
+    "textual-wasm==0.3.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["profile_app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

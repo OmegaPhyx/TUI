@@ -1,1 +1,32 @@
-# TUI
+# Gagan Gowda: terminal profile
+
+A personal profile that runs in the terminal and in the browser, in English and German.
+Built with Python and [Textual](https://textual.textualize.io/). The browser version uses
+[textual-wasm](https://github.com/KaiErikNiermann/textual-wasm), so it needs no server.
+
+## Run it in a terminal
+
+    uv run tui-profile
+
+Use the arrow keys and Enter to look around, Esc to go back and `l` to switch language.
+
+## Change the content
+
+All text is in `profile_app/content.py`, in both languages. The terminal and the web pages
+are both built from it. The file is public, so keep private details out.
+
+## Change the portrait
+
+    uv run --with pillow python scripts/portrait.py
+
+This rewrites `profile_app/portrait.py` from `private/profile.jpg`. For a new photo, adjust the crops
+in `SIZES` at the top of the script. Git ignores the `private` folder, so the photo is not published.
+
+## Build the website
+
+    uv run pytest
+    uv run python scripts/build.py
+    uv run python -m http.server 8000 --directory dist
+
+Every push to `main` tests, builds and publishes the site with GitHub Actions. This needs
+Settings > Pages > Source set to "GitHub Actions".
