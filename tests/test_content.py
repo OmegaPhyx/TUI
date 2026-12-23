@@ -39,3 +39,14 @@ def test_landing_page_contains_the_whole_profile(lang):
     for project in profile.projects:
         assert landing.e(project.name) in html
     assert f'href="{"" if lang == "en" else "../"}terminal/"' in html
+
+
+@pytest.mark.parametrize("lang", ["en", "de"])
+def test_a_shared_link_shows_the_card(lang):
+    card = Path(landing.__file__).parent / f"card-{lang}.png"
+    assert card.read_bytes()[16:24] == (1200).to_bytes(4, "big") + (630).to_bytes(4, "big")
+    assert f'property="og:image" content="{content.SITE}card-{lang}.png"' in landing.render(lang)
+
+
+def test_old_addresses_lead_to_the_same_page():
+    assert 'url=/de/"' in landing.forward("de/")

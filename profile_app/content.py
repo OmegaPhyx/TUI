@@ -41,6 +41,7 @@ class Profile:
 
 NAME = "Gagan Gowda"
 EMAIL = "gowda.gagan14@gmail.com"
+SITE = "https://omegaphyx.github.io/"
 LINKS = (
     ("email", "Email", f"mailto:{EMAIL}", EMAIL),
     ("linkedin", "LinkedIn", "https://www.linkedin.com/in/omegaphyx", "linkedin.com/in/omegaphyx"),

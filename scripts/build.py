@@ -130,7 +130,7 @@ def add_touch_controls(page: Path) -> None:
     controls = (ROOT / "scripts" / "touch.html").read_text(encoding="utf-8")
     controls = controls.replace("{portrait}", landing.portrait_png(portrait.LARGE)).replace("{name}", NAME)
     html = html.replace("initial-scale=1", "initial-scale=1, viewport-fit=cover")
-    html = html.replace("<title>", f"{preload_links(page.parent)}\n<title>")
+    html = html.replace("<title>", f"{landing.share_tags('en', 'terminal/')}\n{preload_links(page.parent)}\n<title>")
     page.write_text(html.replace("</body>", f"{controls}</body>"), encoding="utf-8")
 
 
@@ -153,6 +153,11 @@ def build_landing() -> None:
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_text(landing.render(lang), encoding="utf-8")
         print(f"wrote {target.relative_to(ROOT)}")
+        shutil.copyfile(ROOT / "scripts" / f"card-{lang}.png", DIST / f"card-{lang}.png")
+    for path in ("", "de/", "terminal/"):
+        old = DIST / "TUI" / path / "index.html"
+        old.parent.mkdir(parents=True, exist_ok=True)
+        old.write_text(landing.forward(path), encoding="utf-8")
 
 
 if __name__ == "__main__":

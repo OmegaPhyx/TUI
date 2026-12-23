@@ -178,6 +178,36 @@ def entry(job: Job) -> str:
     )
 
 
+def share_tags(lang: str, path: str) -> str:
+    """Describe a page to LinkedIn, WhatsApp and others, which need full addresses."""
+    pitch, image = e(PROFILES[lang].pitch), f"{content.SITE}card-{lang}.png"
+    return f"""<link rel="canonical" href="{content.SITE}{path}">
+<meta name="description" content="{pitch}">
+<meta property="og:type" content="website">
+<meta property="og:url" content="{content.SITE}{path}">
+<meta property="og:title" content="{e(content.NAME)}">
+<meta property="og:description" content="{pitch}">
+<meta property="og:image" content="{image}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{e(content.NAME)}. {pitch}">
+<meta name="twitter:card" content="summary_large_image">"""
+
+
+def forward(path: str) -> str:
+    """The site used to live under /TUI/. Send old links to the same page here."""
+    return f"""<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>{e(content.NAME)}</title>
+<link rel="canonical" href="{content.SITE}{path}">
+<meta http-equiv="refresh" content="0; url=/{path}">
+<script>location.replace("/{path}" + location.hash);</script>
+<a href="/{path}">{e(content.NAME)}</a>
+</html>
+"""
+
+
 def render(lang: str) -> str:
     """Return the full page. English is served from the root, German from de/."""
     profile = PROFILES[lang]
@@ -220,9 +250,7 @@ def render(lang: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{e(content.NAME)}</title>
-<meta name="description" content="{e(profile.pitch)}">
-<meta property="og:title" content="{e(content.NAME)}">
-<meta property="og:description" content="{e(profile.pitch)}">
+{share_tags(lang, "" if lang == "en" else "de/")}
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%23000'/%3E%3Cpath d='M3 5l3 3-3 3M8 11h5' stroke='%235fd7d7' stroke-width='2' fill='none'/%3E%3C/svg%3E">
 <style>{STYLE}</style>
 </head>
